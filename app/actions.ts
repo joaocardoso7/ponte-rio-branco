@@ -14,6 +14,10 @@
  * mudança também fica registrada na tabela `historico`, com o
  * antes e o depois — assim, se alguém apagar ou corrigir algo por
  * engano (ou de propósito), dá para ver o que aconteceu e desfazer.
+ *
+ * Ver é liberado para todo mundo; mexer pede PIN (lib/pin.ts).
+ * A conferência é feita aqui no servidor, no começo de cada ação
+ * que altera dados — não adianta burlar a tela.
  */
 import { and, desc, eq, isNotNull, isNull } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
@@ -22,6 +26,11 @@ import { z } from "zod";
 import { VALORES_CATEGORIA } from "@/lib/categorias";
 import { exigirDb } from "@/lib/db";
 import { lerValorEmCentavos } from "@/lib/formatar";
+import {
+  guardarPinNaSessao,
+  pinDigitadoConfere,
+  pinLiberadoNestaSessao,
+} from "@/lib/pin";
 import {
   historico,
   lancamentos,
@@ -66,7 +75,38 @@ const esquemaPendencia = z.object({
     .pipe(dataIso.nullable()),
 });
 
-export type ResultadoAcao = { ok: true } | { ok: false; erro: string };
+export type ResultadoAcao =
+  | { ok: true }
+  | { ok: false; erro: string; precisaPin?: boolean };
+
+/**
+ * Confere o PIN antes de mexer no caixa. Devolve o erro pronto
+ * para a tela, ou null se pode seguir (PIN já digitado nesta
+ * sessão, ou nenhum PIN configurado na variável CAIXA_PIN).
+ */
+async function conferirPinParaMexer(): Promise<ResultadoAcao | null> {
+  if (await pinLiberadoNestaSessao()) return null;
+  return {
+    ok: false,
+    erro: "Digite o PIN para mexer no caixa.",
+    precisaPin: true,
+  };
+}
+
+/**
+ * A pessoa digitou o PIN na telinha: se estiver certo, guarda a
+ * liberação na sessão (cookie httpOnly) e não pede de novo
+ * enquanto o navegador ficar aberto.
+ */
+export async function desbloquearCaixa(
+  pinDigitado: string,
+): Promise<ResultadoAcao> {
+  if (!pinDigitadoConfere(pinDigitado)) {
+    return { ok: false, erro: "PIN errado. Tente de novo." };
+  }
+  await guardarPinNaSessao();
+  return { ok: true };
+}
 
 function conferir<T>(
   esquema: z.ZodType<T, z.ZodTypeDef, unknown>,
@@ -173,6 +213,9 @@ async function buscarPendencia(db: Db, id: number) {
 export async function anotarLancamento(
   formData: FormData,
 ): Promise<ResultadoAcao> {
+  const bloqueioPin = await conferirPinParaMexer();
+  if (bloqueioPin) return bloqueioPin;
+
   const conferencia = conferir(esquemaLancamento, dadosDoFormulario(formData));
   if (!conferencia.ok) return conferencia;
 
@@ -191,6 +234,9 @@ export async function corrigirLancamento(
   id: number,
   formData: FormData,
 ): Promise<ResultadoAcao> {
+  const bloqueioPin = await conferirPinParaMexer();
+  if (bloqueioPin) return bloqueioPin;
+
   const conferencia = conferir(esquemaLancamento, dadosDoFormulario(formData));
   if (!conferencia.ok) return conferencia;
 
@@ -228,6 +274,9 @@ export async function corrigirLancamento(
 
 /** Apaga uma anotação: ela vai para "Apagados" e pode voltar. */
 export async function apagarLancamento(id: number): Promise<ResultadoAcao> {
+  const bloqueioPin = await conferirPinParaMexer();
+  if (bloqueioPin) return bloqueioPin;
+
   const db = exigirDb();
   const antes = await buscarLancamento(db, id);
   if (!antes || antes.apagadoEm) {
@@ -255,6 +304,9 @@ export async function apagarLancamento(id: number): Promise<ResultadoAcao> {
 
 /** Traz de volta uma anotação que estava em "Apagados". */
 export async function restaurarLancamento(id: number): Promise<ResultadoAcao> {
+  const bloqueioPin = await conferirPinParaMexer();
+  if (bloqueioPin) return bloqueioPin;
+
   const db = exigirDb();
   const antes = await buscarLancamento(db, id);
   if (!antes || !antes.apagadoEm) {
@@ -283,6 +335,9 @@ export async function restaurarLancamento(id: number): Promise<ResultadoAcao> {
 export async function anotarPendencia(
   formData: FormData,
 ): Promise<ResultadoAcao> {
+  const bloqueioPin = await conferirPinParaMexer();
+  if (bloqueioPin) return bloqueioPin;
+
   const conferencia = conferir(esquemaPendencia, dadosDoFormulario(formData));
   if (!conferencia.ok) return conferencia;
 
@@ -301,6 +356,9 @@ export async function corrigirPendencia(
   id: number,
   formData: FormData,
 ): Promise<ResultadoAcao> {
+  const bloqueioPin = await conferirPinParaMexer();
+  if (bloqueioPin) return bloqueioPin;
+
   const conferencia = conferir(esquemaPendencia, dadosDoFormulario(formData));
   if (!conferencia.ok) return conferencia;
 
@@ -344,6 +402,9 @@ export async function corrigirPendencia(
 
 /** Apaga uma pendência sem pagar: vai para "Apagados" e pode voltar. */
 export async function apagarPendencia(id: number): Promise<ResultadoAcao> {
+  const bloqueioPin = await conferirPinParaMexer();
+  if (bloqueioPin) return bloqueioPin;
+
   const db = exigirDb();
   const antes = await buscarPendencia(db, id);
   if (!antes || antes.apagadoEm || antes.pagoEm) {
@@ -377,6 +438,9 @@ export async function apagarPendencia(id: number): Promise<ResultadoAcao> {
 
 /** Traz de volta uma conta que estava em "Apagados". */
 export async function restaurarPendencia(id: number): Promise<ResultadoAcao> {
+  const bloqueioPin = await conferirPinParaMexer();
+  if (bloqueioPin) return bloqueioPin;
+
   const db = exigirDb();
   const antes = await buscarPendencia(db, id);
   if (!antes || !antes.apagadoEm || antes.pagoEm) {
@@ -415,6 +479,9 @@ export async function restaurarPendencia(id: number): Promise<ResultadoAcao> {
  * As operações vão juntas (batch): ou acontecem todas, ou nenhuma.
  */
 export async function marcarComoPago(id: number): Promise<ResultadoAcao> {
+  const bloqueioPin = await conferirPinParaMexer();
+  if (bloqueioPin) return bloqueioPin;
+
   const db = exigirDb();
 
   const pendencia = await buscarPendencia(db, id);

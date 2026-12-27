@@ -1,6 +1,7 @@
 import { buscarTudo } from "./actions";
 import Caixa from "@/components/Caixa";
 import { bancoConfigurado } from "@/lib/db";
+import { pinExigido, pinLiberadoNestaSessao } from "@/lib/pin";
 
 // O caixa muda a toda hora: a página é montada de novo a cada visita,
 // nunca guardada pronta (cache) pelo servidor.
@@ -46,6 +47,8 @@ export default async function PaginaInicial() {
 
   return (
     <Caixa
+      pinExigido={pinExigido()}
+      pinLiberado={await pinLiberadoNestaSessao()}
       lancamentos={lancamentos.map((l) => ({
         id: l.id,
         tipo: l.tipo,
