@@ -50,3 +50,23 @@ export function hojeIso(): string {
   const dia = String(agora.getDate()).padStart(2, "0");
   return `${ano}-${mes}-${dia}`;
 }
+
+/**
+ * Data e hora curtas no horário do Brasil, para a lixeira e o
+ * histórico: "2026-12-27T02:32:00Z" -> "26/12 23:32".
+ */
+export function formatarDataHora(dataHoraIso: string): string {
+  const data = new Date(dataHoraIso);
+  if (Number.isNaN(data.getTime())) return dataHoraIso;
+  const partes = new Intl.DateTimeFormat("pt-BR", {
+    timeZone: "America/Sao_Paulo",
+    day: "2-digit",
+    month: "2-digit",
+    hour: "2-digit",
+    minute: "2-digit",
+    hourCycle: "h23",
+  }).formatToParts(data);
+  const pegar = (tipo: string) =>
+    partes.find((parte) => parte.type === tipo)?.value ?? "";
+  return `${pegar("day")}/${pegar("month")} ${pegar("hour")}:${pegar("minute")}`;
+}
