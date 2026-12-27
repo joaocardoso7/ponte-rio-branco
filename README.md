@@ -6,7 +6,7 @@ Sistema web para controle financeiro da obra comunitária da ponte de madeira so
 
 ## Contexto
 
-A ponte suspensa sobre o Rio Branco, com 29 metros, caiu e suas cabeceiras ficaram inutilizadas. Sem recursos municipais para uma ponte definitiva, a comunidade organizou um mutirão, para construir uma ponte de madeira de aproximadamente 30 metros ao lado da antiga, restabelecendo a passagem de veículos e do caminhão de leite.
+A ponte suspensa sobre o Rio Branco, com 61 metros, caiu e suas cabeceiras ficaram inutilizadas. Sem recursos municipais para uma ponte definitiva, a comunidade organizou um mutirão, com apoio da prefeitura, para construir uma ponte de madeira de aproximadamente 25 metros ao lado da antiga, restabelecendo a passagem de veículos e do caminhão de leite.
 
 A obra envolve recursos de diversas origens — doações, materiais, diárias, combustível — e exige prestação de contas transparente. Este sistema substitui a planilha de pagamentos: qualquer pessoa da comunidade pode registrar uma movimentação pelo celular, e todos consultam o mesmo caixa, atualizado em tempo real. A interface foi projetada para usuários leigos em tecnologia, com botões grandes, linguagem simples e poucos campos por tela.
 
@@ -20,6 +20,7 @@ A obra envolve recursos de diversas origens — doações, materiais, diárias, 
 - Resumo financeiro por categoria
 - Exportação do extrato em CSV
 - Edição e exclusão de registros, com confirmação
+- Lixeira com restauração e histórico completo de alterações: nada é apagado de verdade, e toda criação, edição, exclusão, restauração e baixa fica registrada com o estado anterior e o posterior
 
 O sistema não possui autenticação: o acesso é feito por link, adequado ao contexto de uma comunidade pequena, em que a transparência das contas é o objetivo principal.
 
@@ -38,7 +39,7 @@ O sistema não possui autenticação: o acesso é feito por link, adequado ao co
 
 ## Como funciona
 
-Os formulários da interface chamam Server Actions do Next.js, que validam os dados com Zod e persistem os registros no PostgreSQL por meio do Drizzle ORM. A página inicial é renderizada no servidor a partir dos dados atuais, de modo que qualquer acesso exibe o caixa atualizado. Valores monetários são armazenados em centavos, como inteiros, para evitar erros de arredondamento. A baixa de uma conta a pagar executa a inserção da saída e a remoção da pendência em uma única operação. O deploy é contínuo: cada push na branch `main` publica automaticamente uma nova versão na Vercel.
+Os formulários da interface chamam Server Actions do Next.js, que validam os dados com Zod e persistem os registros no PostgreSQL por meio do Drizzle ORM. A página inicial é renderizada no servidor a partir dos dados atuais, de modo que qualquer acesso exibe o caixa atualizado. Valores monetários são armazenados em centavos, como inteiros, para evitar erros de arredondamento. A baixa de uma conta a pagar executa a inserção da saída e a baixa da pendência em uma única operação. A exclusão é lógica (soft delete): o registro sai das listas e do saldo, mas permanece no banco, pode ser restaurado pela área de apagados e todas as alterações são gravadas em uma tabela de histórico com os dados antes e depois. O deploy é contínuo: cada push na branch `main` publica automaticamente uma nova versão na Vercel.
 
 ## Estrutura do projeto
 
@@ -78,3 +79,6 @@ npm run dev
 
 **João Vitor Cardoso da Silva** — [github.com/joaocardoso7](https://github.com/joaocardoso7)
 
+## Licença
+
+Distribuído sob a licença [MIT](LICENSE).
