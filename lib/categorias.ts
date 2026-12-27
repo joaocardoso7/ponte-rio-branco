@@ -4,14 +4,14 @@
  * usarem sempre os mesmos nomes.
  */
 export const CATEGORIAS = [
-  { valor: "doacao", rotulo: "Doação", icone: "🤝" },
-  { valor: "material", rotulo: "Material / madeira", icone: "🪵" },
-  { valor: "ferragens", rotulo: "Ferragens", icone: "🔩" },
-  { valor: "combustivel", rotulo: "Combustível / diesel", icone: "⛽" },
-  { valor: "diaria", rotulo: "Diária / mão de obra", icone: "👷" },
-  { valor: "transporte", rotulo: "Transporte", icone: "🚚" },
-  { valor: "alimentacao", rotulo: "Alimentação", icone: "🍲" },
-  { valor: "outros", rotulo: "Outros", icone: "📦" },
+  { valor: "doacao", rotulo: "Doação" },
+  { valor: "material", rotulo: "Material / madeira" },
+  { valor: "ferragens", rotulo: "Ferragens" },
+  { valor: "combustivel", rotulo: "Combustível / diesel" },
+  { valor: "diaria", rotulo: "Diária / mão de obra" },
+  { valor: "transporte", rotulo: "Transporte" },
+  { valor: "alimentacao", rotulo: "Alimentação" },
+  { valor: "outros", rotulo: "Outros" },
 ] as const;
 
 export type Categoria = (typeof CATEGORIAS)[number]["valor"];
@@ -23,8 +23,4 @@ export const VALORES_CATEGORIA = CATEGORIAS.map((c) => c.valor) as [
 
 export function rotuloCategoria(valor: string): string {
   return CATEGORIAS.find((c) => c.valor === valor)?.rotulo ?? "Outros";
-}
-
-export function iconeCategoria(valor: string): string {
-  return CATEGORIAS.find((c) => c.valor === valor)?.icone ?? "📦";
 }
