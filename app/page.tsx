@@ -14,11 +14,10 @@ export default async function PaginaInicial() {
   if (!bancoConfigurado) {
     return (
       <main className="mx-auto max-w-xl px-4 py-16 text-center">
-        <p className="text-6xl">🌉</p>
-        <h1 className="mt-4 text-3xl font-extrabold text-rio-800">
-          Caixa da Ponte Rio Branco
+        <h1 className="text-2xl font-bold text-stone-800">
+          Controle da Ponte Rio Branco
         </h1>
-        <p className="mt-4 rounded-3xl bg-white p-5 text-lg shadow">
+        <p className="mt-4 rounded-lg border border-stone-200 bg-white p-5 text-lg">
           O sistema está quase pronto: falta só ligar o banco de dados.
           <br />
           <br />

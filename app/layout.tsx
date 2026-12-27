@@ -4,7 +4,7 @@ import type { ReactNode } from "react";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "Caixa da Ponte Rio Branco",
+  title: "Controle da Ponte Rio Branco",
   description:
     "Controle do dinheiro da obra comunitária da ponte de madeira sobre o Rio Branco: o que entrou, o que saiu e o que falta pagar.",
 };
@@ -20,11 +20,10 @@ export default function LayoutRaiz({ children }: { children: ReactNode }) {
             href="https://github.com/joaocardoso7"
             target="_blank"
             rel="noreferrer"
-            className="font-semibold text-rio-700 underline decoration-madeira-300 decoration-2 underline-offset-2"
+            className="font-semibold text-rio-700 underline"
           >
             João Vitor Cardoso da Silva
-          </a>{" "}
-          para a comunidade do Rio Branco 🌉
+          </a>
         </footer>
       </body>
     </html>
