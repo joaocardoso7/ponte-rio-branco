@@ -6,9 +6,15 @@ import { bancoConfigurado } from "@/lib/db";
 // nunca guardada pronta (cache) pelo servidor.
 export const dynamic = "force-dynamic";
 
+/** Data/hora do banco virando texto, para passar para a tela. */
+function paraTextoIso(valor: Date | string | null): string | null {
+  if (!valor) return null;
+  return valor instanceof Date ? valor.toISOString() : String(valor);
+}
+
 /**
- * Página inicial. Roda no servidor: busca lançamentos e pendências
- * no banco e entrega prontos para o componente da tela (Caixa).
+ * Página inicial. Roda no servidor: busca lançamentos, pendências,
+ * apagados e histórico no banco e entrega prontos para a tela (Caixa).
  */
 export default async function PaginaInicial() {
   if (!bancoConfigurado) {
@@ -30,7 +36,13 @@ export default async function PaginaInicial() {
     );
   }
 
-  const { lancamentos, pendencias } = await buscarTudo();
+  const {
+    lancamentos,
+    pendencias,
+    lancamentosApagados,
+    pendenciasApagadas,
+    historico,
+  } = await buscarTudo();
 
   return (
     <Caixa
@@ -50,6 +62,34 @@ export default async function PaginaInicial() {
         descricao: p.descricao,
         paraQuem: p.paraQuem,
         vencimento: p.vencimento ? String(p.vencimento) : null,
+      }))}
+      lancamentosApagados={lancamentosApagados.map((l) => ({
+        id: l.id,
+        tipo: l.tipo,
+        valorCentavos: l.valorCentavos,
+        descricao: l.descricao,
+        categoria: l.categoria,
+        pessoa: l.pessoa,
+        data: String(l.data),
+        apagadoEm: paraTextoIso(l.apagadoEm) ?? "",
+      }))}
+      pendenciasApagadas={pendenciasApagadas.map((p) => ({
+        id: p.id,
+        categoria: p.categoria,
+        valorCentavos: p.valorCentavos,
+        descricao: p.descricao,
+        paraQuem: p.paraQuem,
+        vencimento: p.vencimento ? String(p.vencimento) : null,
+        apagadoEm: paraTextoIso(p.apagadoEm) ?? "",
+      }))}
+      historico={historico.map((h) => ({
+        id: h.id,
+        acao: h.acao,
+        tabela: h.tabela,
+        itemId: h.itemId,
+        antes: h.antes ?? null,
+        depois: h.depois ?? null,
+        criadoEm: paraTextoIso(h.criadoEm) ?? "",
       }))}
     />
   );
