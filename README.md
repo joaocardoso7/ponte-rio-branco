@@ -1,6 +1,6 @@
-# 🌉 Caixa da Ponte Rio Branco
+# Controle da Ponte Rio Branco
 
-Sistema online para controlar o dinheiro da obra comunitária da ponte de madeira sobre o Rio Branco: o que **entrou**, o que **saiu** e o que ainda **falta pagar** — com as contas à vista de toda a comunidade.
+Sistema online para controlar o dinheiro da obra comunitária da ponte de madeira sobre o Rio Branco: o que **entrou**, o que **saiu** e o que ainda **falta pagar**.
 
 Desenvolvido por **[João Vitor Cardoso da Silva](https://github.com/joaocardoso7)**.
 
@@ -18,13 +18,13 @@ Obra de comunidade envolve dinheiro de muita gente: doação, rifa, material, di
 
 Pensado para pessoas bem leigas em tecnologia: botões grandes, linguagem do dia a dia, poucos campos por tela — mas com visual caprichado e ótimo no celular.
 
-- **⬇️ Entrou dinheiro / ⬆️ Saiu dinheiro** — dois botões grandes para anotar qualquer movimentação: valor, o que foi, tipo, quem entregou/recebeu e o dia.
+- **Entrou dinheiro / Saiu dinheiro** — dois botões grandes para anotar qualquer movimentação: valor, o que foi, tipo, quem entregou/recebeu e o dia.
 - **Tipos prontos** para escolher: doação, material/madeira, ferragens, combustível/diesel, diária/mão de obra, transporte, alimentação e outros.
 - **Quanto tem em caixa**, total que já entrou e total que já saiu, sempre na tela inicial.
-- **⏳ Falta pagar** — área de contas pendentes (diária, material etc.), com valor, para quem é devido e vencimento opcional. Toda pendência pode ser corrigida ou apagada a qualquer momento. O botão **"Marcar como pago"** tira a conta das pendências e já lança a saída no caixa, sem precisar anotar duas vezes. O total que falta pagar aparece separado do saldo, com o aviso de quanto sobraria (ou faltaria) se pagar tudo agora.
-- **📒 Extrato completo** com procura por nome/tipo e filtro (tudo / entrou / saiu). Qualquer anotação pode ser corrigida ou apagada (com confirmação).
-- **📊 Resumo por tipo** — quanto entrou e saiu em cada categoria.
-- **⬇️ Baixar planilha (CSV)** — para abrir no Excel ou Google Planilhas e prestar contas na reunião da comunidade.
+- **Falta pagar** — área de contas pendentes (diária, material etc.), com valor, para quem é devido e vencimento opcional. Toda pendência pode ser corrigida ou apagada a qualquer momento. O botão **"Marcar como pago"** tira a conta das pendências e já lança a saída no caixa, sem precisar anotar duas vezes. O total que falta pagar aparece separado do saldo, com o aviso de quanto sobraria (ou faltaria) se pagar tudo agora.
+- **Extrato completo** com procura por nome/tipo e filtro (tudo / entrou / saiu). Qualquer anotação pode ser corrigida ou apagada (com confirmação).
+- **Resumo por tipo** — quanto entrou e saiu em cada categoria.
+- **Baixar planilha (CSV)** — para abrir no Excel ou Google Planilhas e prestar contas na reunião da comunidade.
 
 O sistema começa vazio, sem nenhum dado de exemplo: é dinheiro real da comunidade.
 
@@ -119,7 +119,7 @@ Comandos úteis:
    ```bash
    git init
    git add .
-   git commit -m "Caixa da Ponte Rio Branco: controle do dinheiro da obra"
+   git commit -m "Controle da Ponte Rio Branco"
    git branch -M main
    git remote add origin https://github.com/joaocardoso7/ponte-rio-branco.git
    git push -u origin main
@@ -129,7 +129,7 @@ Comandos úteis:
 4. **Criar as tabelas** — uma única vez, do seu computador, com a mesma `DATABASE_URL` no `.env`: `npm run db:push`.
 5. **Deploy** — clique em **Deploy** na Vercel. Ela roda o build e te entrega o link público para mandar no grupo da comunidade. Daí em diante, cada `git push` publica a versão nova automaticamente.
 
-## ⚠️ Aviso honesto sobre acesso
+## Aviso sobre acesso
 
 Este sistema **não tem login nem senha**: quem tem o link pode ver o caixa, lançar, corrigir e apagar. Foi uma escolha consciente para a realidade da obra — pessoas leigas em tecnologia, comunidade pequena e de confiança, e transparência total das contas.
 
@@ -137,4 +137,4 @@ Se um dia isso deixar de ser suficiente, a melhoria natural é uma **senha de ad
 
 ## Licença
 
-[MIT](LICENSE) © João Vitor Cardoso da Silva. Pode usar, copiar e adaptar — se ajudar outra comunidade a construir a ponte dela, melhor ainda. 🌉
+[MIT](LICENSE) © João Vitor Cardoso da Silva. Pode usar, copiar e adaptar — se ajudar outra comunidade a construir a ponte dela, melhor ainda.
