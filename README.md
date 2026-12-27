@@ -6,7 +6,7 @@ Sistema web para controle financeiro da obra comunitária da ponte de madeira so
 
 ## Contexto
 
-A ponte suspensa sobre o Rio Branco, com 61 metros, caiu e suas cabeceiras ficaram inutilizadas. Sem recursos municipais para uma ponte definitiva, a comunidade organizou um mutirão, com apoio da prefeitura, para construir uma ponte de madeira de aproximadamente 25 metros ao lado da antiga, restabelecendo a passagem de veículos e do caminhão de leite.
+A ponte suspensa sobre o Rio Branco, com 30 metros, caiu e suas cabeceiras ficaram inutilizadas. Sem recursos municipais para uma ponte definitiva, a comunidade organizou um mutirão, com apoio da prefeitura, para construir uma ponte de madeira de aproximadamente 31 metros ao lado da antiga, restabelecendo a passagem de veículos e do caminhão de leite.
 
 A obra envolve recursos de diversas origens — doações, materiais, diárias, combustível — e exige prestação de contas transparente. Este sistema substitui a planilha de pagamentos: todos consultam o mesmo caixa, atualizado em tempo real, e quem tem o PIN registra as movimentações pelo celular. A interface foi projetada para usuários leigos em tecnologia, com botões grandes, linguagem simples e poucos campos por tela.
 
