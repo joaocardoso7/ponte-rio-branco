@@ -238,7 +238,7 @@ export default function Caixa({
                       {pendencia.descricao}
                     </p>
                     <p className="text-sm text-stone-500">
-                      {rotuloCategoria(pendencia.categoria)} · para{" "}
+                      {rotuloCategoria(pendencia.categoria)} ·{" "}
                       {pendencia.paraQuem}
                       {pendencia.vencimento &&
                         ` · vence ${formatarData(pendencia.vencimento)}`}
@@ -350,10 +350,7 @@ export default function Caixa({
                     </p>
                     <p className="text-sm text-stone-500">
                       {rotuloCategoria(lancamento.categoria)} ·{" "}
-                      {lancamento.tipo === "entrada"
-                        ? `entregue por ${lancamento.pessoa}`
-                        : `pago para ${lancamento.pessoa}`}{" "}
-                      · {formatarData(lancamento.data)}
+                      {lancamento.pessoa} · {formatarData(lancamento.data)}
                     </p>
                   </div>
                   <p
@@ -505,7 +502,7 @@ export default function Caixa({
 
               <div>
                 <label className="rotulo" htmlFor="categoria">
-                  Tipo
+                  Escolha o tipo
                 </label>
                 <select
                   id="categoria"
@@ -531,7 +528,7 @@ export default function Caixa({
                       id="paraQuem"
                       name="paraQuem"
                       required
-                      placeholder="Ex.: seu Zé, serraria do centro..."
+                      placeholder="Ex.: Seu Zé, serraria do centro..."
                       defaultValue={formulario.editando?.paraQuem ?? ""}
                       className="campo"
                     />
@@ -554,14 +551,18 @@ export default function Caixa({
                   <div>
                     <label className="rotulo" htmlFor="pessoa">
                       {formulario.movimento === "entrada"
-                        ? "Quem entregou?"
-                        : "Quem recebeu?"}
+                        ? "Quem deu o dinheiro?"
+                        : "Quem recebeu o dinheiro?"}
                     </label>
                     <input
                       id="pessoa"
                       name="pessoa"
                       required
-                      placeholder="Nome da pessoa ou da loja"
+                      placeholder={
+                        formulario.movimento === "entrada"
+                          ? "Ex.: Seu Zé"
+                          : "Ex.: Loja do material"
+                      }
                       defaultValue={formulario.editando?.pessoa ?? ""}
                       className="campo"
                     />
