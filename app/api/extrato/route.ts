@@ -1,4 +1,4 @@
-import { asc } from "drizzle-orm";
+import { asc, isNull } from "drizzle-orm";
 
 import { rotuloCategoria } from "@/lib/categorias";
 import { db } from "@/lib/db";
@@ -19,9 +19,11 @@ export async function GET() {
   ];
 
   if (db) {
+    // Só o que está valendo: apagado não entra na planilha.
     const todos = await db
       .select()
       .from(lancamentos)
+      .where(isNull(lancamentos.apagadoEm))
       .orderBy(asc(lancamentos.data), asc(lancamentos.id));
 
     for (const lancamento of todos) {
