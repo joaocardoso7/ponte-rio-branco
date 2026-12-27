@@ -35,7 +35,10 @@ const esquemaLancamento = z.object({
   valorCentavos,
   descricao: z.string().trim().min(1, "Conte rapidinho o que foi."),
   categoria: z.enum(VALORES_CATEGORIA),
-  pessoa: z.string().trim().min(1, "Diga quem entregou ou recebeu."),
+  pessoa: z
+    .string()
+    .trim()
+    .min(1, "Escreva o nome de quem deu ou recebeu o dinheiro."),
   data: dataIso,
 });
 
@@ -43,7 +46,7 @@ const esquemaPendencia = z.object({
   categoria: z.enum(VALORES_CATEGORIA),
   valorCentavos,
   descricao: z.string().trim().min(1, "Conte rapidinho o que é a conta."),
-  paraQuem: z.string().trim().min(1, "Diga para quem é devido."),
+  paraQuem: z.string().trim().min(1, "Escreva para quem tem que pagar."),
   vencimento: z
     .string()
     .optional()
