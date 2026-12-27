@@ -18,11 +18,7 @@ import {
   corrigirPendencia,
   marcarComoPago,
 } from "@/app/actions";
-import {
-  CATEGORIAS,
-  iconeCategoria,
-  rotuloCategoria,
-} from "@/lib/categorias";
+import { CATEGORIAS, rotuloCategoria } from "@/lib/categorias";
 import {
   centavosParaTexto,
   formatarData,
@@ -137,39 +133,62 @@ export default function Caixa({
   return (
     <main className="mx-auto max-w-3xl px-4 pb-6">
       {/* Cabeçalho */}
-      <header className="overflow-hidden rounded-b-3xl bg-rio-800 text-white shadow-lg">
-        <div className="px-5 pb-2 pt-6 text-center">
-          <h1 className="text-3xl font-extrabold tracking-tight">
-            🌉 Caixa da Ponte
-          </h1>
-          <p className="mt-1 text-rio-100">
-            Rio Branco · obra da comunidade, contas à vista de todos
-          </p>
-        </div>
-        <PonteIlustracao />
+      <header className="border-b border-stone-200 py-6 text-center">
+        <h1 className="text-xl font-bold text-stone-800">
+          Controle da Ponte Rio Branco
+        </h1>
+        <p className="mt-1 text-stone-500">
+          Entradas, saídas e contas a pagar da obra
+        </p>
       </header>
 
+      {/* Botões grandes */}
+      <section className="mt-5 grid grid-cols-2 gap-3">
+        <button
+          onClick={() =>
+            setFormulario({ tipo: "lancamento", movimento: "entrada" })
+          }
+          className="rounded-lg bg-rio-600 px-4 py-5 text-xl font-bold text-white transition active:scale-95"
+        >
+          Entrou dinheiro
+        </button>
+        <button
+          onClick={() =>
+            setFormulario({ tipo: "lancamento", movimento: "saida" })
+          }
+          className="rounded-lg bg-red-600 px-4 py-5 text-xl font-bold text-white transition active:scale-95"
+        >
+          Saiu dinheiro
+        </button>
+        <button
+          onClick={() => setFormulario({ tipo: "pendencia" })}
+          className="col-span-2 rounded-lg bg-madeira-500 px-4 py-4 text-lg font-bold text-white transition active:scale-95"
+        >
+          Anotar conta a pagar
+        </button>
+      </section>
+
       {/* Quanto tem */}
-      <section className="mt-5 rounded-3xl bg-white p-5 shadow">
+      <section className="mt-5 rounded-lg border border-stone-200 bg-white p-5">
         <p className="text-center text-base font-semibold text-stone-500">
-          Tem em caixa agora
+          Dinheiro em caixa
         </p>
         <p
-          className={`text-center text-5xl font-extrabold ${
+          className={`text-center text-5xl font-bold ${
             emCaixa < 0 ? "text-red-600" : "text-rio-800"
           }`}
         >
           {formatarReais(emCaixa)}
         </p>
         <div className="mt-4 grid grid-cols-2 gap-3 text-center">
-          <div className="rounded-2xl bg-rio-50 p-3">
-            <p className="text-sm font-semibold text-rio-700">⬇️ Já entrou</p>
+          <div className="rounded-lg bg-rio-50 p-3">
+            <p className="text-sm font-semibold text-rio-700">Já entrou</p>
             <p className="text-xl font-bold text-rio-800">
               {formatarReais(totalEntrou)}
             </p>
           </div>
-          <div className="rounded-2xl bg-red-50 p-3">
-            <p className="text-sm font-semibold text-red-700">⬆️ Já saiu</p>
+          <div className="rounded-lg bg-red-50 p-3">
+            <p className="text-sm font-semibold text-red-700">Já saiu</p>
             <p className="text-xl font-bold text-red-700">
               {formatarReais(totalSaiu)}
             </p>
@@ -177,9 +196,9 @@ export default function Caixa({
         </div>
 
         {pendencias.length > 0 && (
-          <div className="mt-3 rounded-2xl bg-amber-50 p-3 text-center">
+          <div className="mt-3 rounded-lg bg-amber-50 p-3 text-center">
             <p className="text-sm font-semibold text-amber-800">
-              ⏳ Falta pagar ({pendencias.length}{" "}
+              Falta pagar ({pendencias.length}{" "}
               {pendencias.length === 1 ? "conta" : "contas"})
             </p>
             <p className="text-xl font-bold text-amber-800">
@@ -194,59 +213,28 @@ export default function Caixa({
         )}
       </section>
 
-      {/* Botões grandes */}
-      <section className="mt-5 grid grid-cols-2 gap-3">
-        <button
-          onClick={() =>
-            setFormulario({ tipo: "lancamento", movimento: "entrada" })
-          }
-          className="rounded-3xl bg-rio-600 px-4 py-5 text-xl font-extrabold text-white shadow transition active:scale-95"
-        >
-          ⬇️ Entrou
-          <br />
-          dinheiro
-        </button>
-        <button
-          onClick={() =>
-            setFormulario({ tipo: "lancamento", movimento: "saida" })
-          }
-          className="rounded-3xl bg-red-600 px-4 py-5 text-xl font-extrabold text-white shadow transition active:scale-95"
-        >
-          ⬆️ Saiu
-          <br />
-          dinheiro
-        </button>
-        <button
-          onClick={() => setFormulario({ tipo: "pendencia" })}
-          className="col-span-2 rounded-3xl bg-madeira-500 px-4 py-4 text-lg font-extrabold text-white shadow transition active:scale-95"
-        >
-          ⏳ Anotar conta que falta pagar
-        </button>
-      </section>
-
       {erro && !formulario && (
-        <p className="mt-4 rounded-2xl bg-red-100 p-4 text-center font-semibold text-red-800">
+        <p className="mt-4 rounded-lg bg-red-100 p-4 text-center font-semibold text-red-800">
           {erro}
         </p>
       )}
 
       {/* Pendências */}
       <section className="mt-8">
-        <h2 className="text-2xl font-extrabold text-stone-800">
-          ⏳ Falta pagar
+        <h2 className="text-xl font-bold text-stone-800">
+          Falta pagar
         </h2>
         {pendencias.length === 0 ? (
-          <p className="mt-2 rounded-2xl bg-white p-4 text-stone-500 shadow">
-            Nenhuma conta pendente. 🎉
+          <p className="mt-2 rounded-lg border border-stone-200 bg-white p-4 text-stone-500">
+            Nenhuma conta pendente.
           </p>
         ) : (
           <ul className="mt-3 space-y-3">
             {pendencias.map((pendencia) => (
-              <li key={pendencia.id} className="rounded-2xl bg-white p-4 shadow">
+              <li key={pendencia.id} className="rounded-lg border border-stone-200 bg-white p-4">
                 <div className="flex items-start justify-between gap-3">
                   <div>
                     <p className="text-lg font-bold">
-                      {iconeCategoria(pendencia.categoria)}{" "}
                       {pendencia.descricao}
                     </p>
                     <p className="text-sm text-stone-500">
@@ -256,7 +244,7 @@ export default function Caixa({
                         ` · vence ${formatarData(pendencia.vencimento)}`}
                     </p>
                   </div>
-                  <p className="whitespace-nowrap text-lg font-extrabold text-amber-700">
+                  <p className="whitespace-nowrap text-lg font-bold text-amber-700">
                     {formatarReais(pendencia.valorCentavos)}
                   </p>
                 </div>
@@ -268,7 +256,7 @@ export default function Caixa({
                     }
                     className="rounded-xl bg-rio-600 px-4 py-2 font-bold text-white active:scale-95 disabled:opacity-50"
                   >
-                    ✅ Marcar como pago
+                    Marcar como pago
                   </button>
                   <button
                     onClick={() =>
@@ -276,7 +264,7 @@ export default function Caixa({
                     }
                     className="rounded-xl bg-stone-100 px-4 py-2 font-bold text-stone-700 active:scale-95"
                   >
-                    ✏️ Corrigir
+                    Corrigir
                   </button>
                   <button
                     disabled={salvando}
@@ -291,7 +279,7 @@ export default function Caixa({
                     }}
                     className="rounded-xl bg-red-50 px-4 py-2 font-bold text-red-700 active:scale-95 disabled:opacity-50"
                   >
-                    🗑️ Apagar
+                    Apagar
                   </button>
                 </div>
               </li>
@@ -303,29 +291,29 @@ export default function Caixa({
       {/* Extrato */}
       <section className="mt-8">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <h2 className="text-2xl font-extrabold text-stone-800">
-            📒 Tudo que entrou e saiu
+          <h2 className="text-xl font-bold text-stone-800">
+            Entradas e saídas
           </h2>
           <a
             href="/api/extrato"
             className="rounded-xl bg-stone-800 px-4 py-2 font-bold text-white active:scale-95"
           >
-            ⬇️ Baixar planilha
+            Baixar planilha
           </a>
         </div>
 
         <input
           value={procura}
           onChange={(e) => setProcura(e.target.value)}
-          placeholder="🔎 Procurar: nome, madeira, diesel..."
+          placeholder="Procurar: nome, madeira, diesel..."
           className="campo mt-3"
         />
         <div className="mt-3 grid grid-cols-3 gap-2">
           {(
             [
               ["tudo", "Tudo"],
-              ["entrada", "⬇️ Entrou"],
-              ["saida", "⬆️ Saiu"],
+              ["entrada", "Entrou"],
+              ["saida", "Saiu"],
             ] as [Filtro, string][]
           ).map(([valor, rotulo]) => (
             <button
@@ -334,7 +322,7 @@ export default function Caixa({
               className={`rounded-xl px-3 py-2 font-bold active:scale-95 ${
                 filtro === valor
                   ? "bg-rio-700 text-white"
-                  : "bg-white text-stone-600 shadow"
+                  : "border border-stone-200 bg-white text-stone-600"
               }`}
             >
               {rotulo}
@@ -343,9 +331,9 @@ export default function Caixa({
         </div>
 
         {extratoVisivel.length === 0 ? (
-          <p className="mt-3 rounded-2xl bg-white p-4 text-stone-500 shadow">
+          <p className="mt-3 rounded-lg border border-stone-200 bg-white p-4 text-stone-500">
             {lancamentos.length === 0
-              ? "Ainda não tem nada anotado. Quando entrar ou sair dinheiro, toque num botão grande aí em cima. 👆"
+              ? "Nenhum lançamento ainda."
               : "Nada encontrado com essa procura."}
           </p>
         ) : (
@@ -353,12 +341,11 @@ export default function Caixa({
             {extratoVisivel.map((lancamento) => (
               <li
                 key={lancamento.id}
-                className="rounded-2xl bg-white p-4 shadow"
+                className="rounded-lg border border-stone-200 bg-white p-4"
               >
                 <div className="flex items-start justify-between gap-3">
                   <div>
                     <p className="text-lg font-bold">
-                      {iconeCategoria(lancamento.categoria)}{" "}
                       {lancamento.descricao}
                     </p>
                     <p className="text-sm text-stone-500">
@@ -370,7 +357,7 @@ export default function Caixa({
                     </p>
                   </div>
                   <p
-                    className={`whitespace-nowrap text-lg font-extrabold ${
+                    className={`whitespace-nowrap text-lg font-bold ${
                       lancamento.tipo === "entrada"
                         ? "text-rio-700"
                         : "text-red-600"
@@ -391,7 +378,7 @@ export default function Caixa({
                     }
                     className="rounded-xl bg-stone-100 px-4 py-2 font-bold text-stone-700 active:scale-95"
                   >
-                    ✏️ Corrigir
+                    Corrigir
                   </button>
                   <button
                     disabled={salvando}
@@ -406,7 +393,7 @@ export default function Caixa({
                     }}
                     className="rounded-xl bg-red-50 px-4 py-2 font-bold text-red-700 active:scale-95 disabled:opacity-50"
                   >
-                    🗑️ Apagar
+                    Apagar
                   </button>
                 </div>
               </li>
@@ -418,17 +405,17 @@ export default function Caixa({
       {/* Resumo por tipo */}
       {resumoPorCategoria.length > 0 && (
         <section className="mt-8">
-          <h2 className="text-2xl font-extrabold text-stone-800">
-            📊 Resumo por tipo
+          <h2 className="text-xl font-bold text-stone-800">
+            Resumo por tipo
           </h2>
-          <div className="mt-3 overflow-hidden rounded-2xl bg-white shadow">
+          <div className="mt-3 overflow-hidden rounded-lg border border-stone-200 bg-white">
             {resumoPorCategoria.map((linha) => (
               <div
                 key={linha.valor}
                 className="flex items-center justify-between gap-3 border-b border-stone-100 px-4 py-3 last:border-0"
               >
                 <p className="font-bold">
-                  {linha.icone} {linha.rotulo}
+                  {linha.rotulo}
                 </p>
                 <p className="text-right text-sm">
                   {linha.entrou > 0 && (
@@ -454,20 +441,20 @@ export default function Caixa({
         <div className="fixed inset-0 z-10 flex items-end justify-center bg-black/50 sm:items-center">
           <form
             onSubmit={enviarFormulario}
-            className="max-h-[92vh] w-full max-w-lg overflow-y-auto rounded-t-3xl bg-papel p-5 shadow-2xl sm:rounded-3xl"
+            className="max-h-[92vh] w-full max-w-lg overflow-y-auto rounded-t-lg bg-papel p-5 sm:rounded-lg"
           >
-            <h2 className="text-2xl font-extrabold">
+            <h2 className="text-xl font-bold">
               {formulario.tipo === "pendencia"
                 ? formulario.editando
-                  ? "✏️ Corrigir conta a pagar"
-                  : "⏳ Anotar conta que falta pagar"
+                  ? "Corrigir conta a pagar"
+                  : "Anotar conta a pagar"
                 : formulario.movimento === "entrada"
                   ? formulario.editando
-                    ? "✏️ Corrigir entrada"
-                    : "⬇️ Entrou dinheiro"
+                    ? "Corrigir entrada"
+                    : "Entrou dinheiro"
                   : formulario.editando
-                    ? "✏️ Corrigir saída"
-                    : "⬆️ Saiu dinheiro"}
+                    ? "Corrigir saída"
+                    : "Saiu dinheiro"}
             </h2>
 
             {erro && (
@@ -528,7 +515,7 @@ export default function Caixa({
                 >
                   {CATEGORIAS.map((categoria) => (
                     <option key={categoria.valor} value={categoria.valor}>
-                      {categoria.icone} {categoria.rotulo}
+                      {categoria.rotulo}
                     </option>
                   ))}
                 </select>
@@ -538,7 +525,7 @@ export default function Caixa({
                 <>
                   <div>
                     <label className="rotulo" htmlFor="paraQuem">
-                      Para quem é devido?
+                      Para quem tem que pagar?
                     </label>
                     <input
                       id="paraQuem"
@@ -603,16 +590,16 @@ export default function Caixa({
                   setFormulario(null);
                   setErro(null);
                 }}
-                className="rounded-2xl bg-stone-200 px-4 py-4 text-lg font-extrabold text-stone-700 active:scale-95"
+                className="rounded-lg bg-stone-200 px-4 py-4 text-lg font-bold text-stone-700 active:scale-95"
               >
                 Cancelar
               </button>
               <button
                 type="submit"
                 disabled={salvando}
-                className="rounded-2xl bg-rio-600 px-4 py-4 text-lg font-extrabold text-white active:scale-95 disabled:opacity-50"
+                className="rounded-lg bg-rio-600 px-4 py-4 text-lg font-bold text-white active:scale-95 disabled:opacity-50"
               >
-                {salvando ? "Salvando..." : "✅ Salvar"}
+                {salvando ? "Salvando..." : "Salvar"}
               </button>
             </div>
           </form>
@@ -624,41 +611,4 @@ export default function Caixa({
 
 function somar(itens: { valorCentavos: number }[]): number {
   return itens.reduce((total, item) => total + item.valorCentavos, 0);
-}
-
-/** Desenho simples da ponte de madeira sobre o rio, feito em SVG. */
-function PonteIlustracao() {
-  return (
-    <svg
-      viewBox="0 0 400 90"
-      className="block w-full"
-      role="img"
-      aria-label="Desenho de uma ponte de madeira sobre o rio"
-    >
-      {/* rio */}
-      <path
-        d="M0 68 Q 50 60 100 68 T 200 68 T 300 68 T 400 68 V90 H0 Z"
-        fill="#2a9d8f"
-        opacity="0.55"
-      />
-      <path
-        d="M0 78 Q 50 71 100 78 T 200 78 T 300 78 T 400 78 V90 H0 Z"
-        fill="#2a9d8f"
-        opacity="0.8"
-      />
-      {/* margens */}
-      <path d="M0 90 V58 L70 58 L95 90 Z" fill="#7a5024" />
-      <path d="M400 90 V58 L330 58 L305 90 Z" fill="#7a5024" />
-      {/* pilares (2 apoios no rio) */}
-      <rect x="150" y="46" width="10" height="34" rx="2" fill="#96662f" />
-      <rect x="240" y="46" width="10" height="34" rx="2" fill="#96662f" />
-      {/* tabuleiro */}
-      <rect x="40" y="40" width="320" height="9" rx="3" fill="#b07d45" />
-      {/* guarda-corpo */}
-      <rect x="40" y="24" width="320" height="5" rx="2" fill="#dcb98c" />
-      {[55, 95, 135, 175, 215, 255, 295, 335].map((x) => (
-        <rect key={x} x={x} y="24" width="5" height="18" rx="2" fill="#dcb98c" />
-      ))}
-    </svg>
-  );
 }
