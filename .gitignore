@@ -1,0 +1,13 @@
+# dependências e build
+node_modules/
+.next/
+out/
+
+# variáveis de ambiente (a DATABASE_URL de verdade NUNCA vai pro GitHub)
+.env
+.env.*
+!.env.example
+
+# arquivos do sistema/editor
+.DS_Store
+*.log
