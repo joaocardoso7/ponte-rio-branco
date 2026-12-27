@@ -5,6 +5,12 @@
  * precisa reagir ao toque: abrir formulário, procurar no extrato,
  * filtrar entrou/saiu. Os dados chegam prontos do servidor (page.tsx)
  * e cada botão chama uma Server Action (app/actions.ts) para gravar.
+ *
+ * Ver é liberado; mexer pede PIN. Os botões continuam visíveis para
+ * todo mundo — ao tocar em um deles, se o PIN ainda não foi digitado
+ * nesta sessão, aparece a telinha do PIN antes de qualquer coisa.
+ * A conferência de verdade é no servidor (lib/pin.ts); aqui é só a
+ * parte de pedir e mostrar o aviso.
  */
 import { useMemo, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
@@ -16,6 +22,7 @@ import {
   apagarPendencia,
   corrigirLancamento,
   corrigirPendencia,
+  desbloquearCaixa,
   marcarComoPago,
   restaurarLancamento,
   restaurarPendencia,
@@ -73,12 +80,18 @@ type FormularioAberto =
 type Filtro = "tudo" | "entrada" | "saida";
 
 export default function Caixa({
+  pinExigido,
+  pinLiberado: pinLiberadoInicial,
   lancamentos,
   pendencias,
   lancamentosApagados,
   pendenciasApagadas,
   historico,
 }: {
+  /** Tem PIN cadastrado no servidor? (Nunca o PIN em si.) */
+  pinExigido: boolean;
+  /** Esta sessão já digitou o PIN certo? */
+  pinLiberado: boolean;
   lancamentos: LancamentoTela[];
   pendencias: PendenciaTela[];
   lancamentosApagados: LancamentoApagadoTela[];
@@ -91,6 +104,15 @@ export default function Caixa({
   const [procura, setProcura] = useState("");
   const [erro, setErro] = useState<string | null>(null);
   const [salvando, iniciarTransicao] = useTransition();
+  const [pinLiberado, setPinLiberado] = useState(pinLiberadoInicial);
+  // O que a pessoa queria fazer quando o PIN foi pedido: depois de
+  // acertar, continua de onde parou, sem precisar tocar de novo.
+  const [pedindoPin, setPedindoPin] = useState<{
+    aoLiberar: () => void;
+  } | null>(null);
+  const [pinDigitado, setPinDigitado] = useState("");
+  const [erroPin, setErroPin] = useState<string | null>(null);
+  const [conferindoPin, setConferindoPin] = useState(false);
 
   const totalEntrou = somar(lancamentos.filter((l) => l.tipo === "entrada"));
   const totalSaiu = somar(lancamentos.filter((l) => l.tipo === "saida"));
@@ -122,11 +144,61 @@ export default function Caixa({
     }).filter((linha) => linha.entrou > 0 || linha.saiu > 0);
   }, [lancamentos]);
 
-  function executar(acao: () => Promise<{ ok: boolean; erro?: string }>) {
+  /**
+   * Porta de entrada de tudo que mexe no caixa: se tem PIN e ele
+   * ainda não foi digitado nesta sessão, pede o PIN primeiro e só
+   * depois faz o que a pessoa tocou.
+   */
+  function mexer(aoLiberar: () => void) {
+    if (!pinExigido || pinLiberado) {
+      aoLiberar();
+      return;
+    }
+    setPinDigitado("");
+    setErroPin(null);
+    setPedindoPin({ aoLiberar });
+  }
+
+  async function enviarPin(evento: React.FormEvent<HTMLFormElement>) {
+    evento.preventDefault();
+    if (!pedindoPin || conferindoPin) return;
+    setConferindoPin(true);
+    setErroPin(null);
+    try {
+      const resultado = await desbloquearCaixa(pinDigitado);
+      if (!resultado.ok) {
+        setErroPin(resultado.erro);
+        setPinDigitado("");
+        return;
+      }
+      const { aoLiberar } = pedindoPin;
+      setPinLiberado(true);
+      setPedindoPin(null);
+      setPinDigitado("");
+      aoLiberar();
+    } catch {
+      setErroPin("Algo deu errado. Tente de novo.");
+    } finally {
+      setConferindoPin(false);
+    }
+  }
+
+  function executar(
+    acao: () => Promise<{ ok: boolean; erro?: string; precisaPin?: boolean }>,
+  ) {
     setErro(null);
     iniciarTransicao(async () => {
       const resultado = await acao();
       if (!resultado.ok) {
+        if (resultado.precisaPin) {
+          // O servidor barrou (ex.: sessão venceu com o formulário
+          // aberto): pede o PIN e a pessoa tenta salvar de novo.
+          setPinLiberado(false);
+          setPinDigitado("");
+          setErroPin(null);
+          setPedindoPin({ aoLiberar: () => {} });
+          return;
+        }
         setErro(resultado.erro ?? "Algo deu errado. Tente de novo.");
         return;
       }
@@ -172,7 +244,9 @@ export default function Caixa({
       <section className="mt-5 grid grid-cols-2 gap-3">
         <button
           onClick={() =>
-            setFormulario({ tipo: "lancamento", movimento: "entrada" })
+            mexer(() =>
+              setFormulario({ tipo: "lancamento", movimento: "entrada" }),
+            )
           }
           className="rounded-lg bg-rio-600 px-4 py-5 text-xl font-bold text-white transition active:scale-95"
         >
@@ -180,14 +254,16 @@ export default function Caixa({
         </button>
         <button
           onClick={() =>
-            setFormulario({ tipo: "lancamento", movimento: "saida" })
+            mexer(() =>
+              setFormulario({ tipo: "lancamento", movimento: "saida" }),
+            )
           }
           className="rounded-lg bg-red-600 px-4 py-5 text-xl font-bold text-white transition active:scale-95"
         >
           Saiu dinheiro
         </button>
         <button
-          onClick={() => setFormulario({ tipo: "pendencia" })}
+          onClick={() => mexer(() => setFormulario({ tipo: "pendencia" }))}
           className="col-span-2 rounded-lg bg-madeira-500 px-4 py-4 text-lg font-bold text-white transition active:scale-95"
         >
           Anotar conta a pagar
@@ -278,7 +354,7 @@ export default function Caixa({
                   <button
                     disabled={salvando}
                     onClick={() =>
-                      executar(() => marcarComoPago(pendencia.id))
+                      mexer(() => executar(() => marcarComoPago(pendencia.id)))
                     }
                     className="rounded-xl bg-rio-600 px-4 py-2 font-bold text-white active:scale-95 disabled:opacity-50"
                   >
@@ -286,7 +362,9 @@ export default function Caixa({
                   </button>
                   <button
                     onClick={() =>
-                      setFormulario({ tipo: "pendencia", editando: pendencia })
+                      mexer(() =>
+                        setFormulario({ tipo: "pendencia", editando: pendencia }),
+                      )
                     }
                     className="rounded-xl bg-stone-100 px-4 py-2 font-bold text-stone-700 active:scale-95"
                   >
@@ -294,15 +372,17 @@ export default function Caixa({
                   </button>
                   <button
                     disabled={salvando}
-                    onClick={() => {
-                      if (
-                        confirm(
-                          `Apagar a conta "${pendencia.descricao}" sem pagar? Ela vai para "Apagados" e dá para restaurar depois.`,
-                        )
-                      ) {
-                        executar(() => apagarPendencia(pendencia.id));
-                      }
-                    }}
+                    onClick={() =>
+                      mexer(() => {
+                        if (
+                          confirm(
+                            `Apagar a conta "${pendencia.descricao}" sem pagar? Ela vai para "Apagados" e dá para restaurar depois.`,
+                          )
+                        ) {
+                          executar(() => apagarPendencia(pendencia.id));
+                        }
+                      })
+                    }
                     className="rounded-xl bg-red-50 px-4 py-2 font-bold text-red-700 active:scale-95 disabled:opacity-50"
                   >
                     Apagar
@@ -393,11 +473,13 @@ export default function Caixa({
                 <div className="mt-3 flex gap-2">
                   <button
                     onClick={() =>
-                      setFormulario({
-                        tipo: "lancamento",
-                        movimento: lancamento.tipo,
-                        editando: lancamento,
-                      })
+                      mexer(() =>
+                        setFormulario({
+                          tipo: "lancamento",
+                          movimento: lancamento.tipo,
+                          editando: lancamento,
+                        }),
+                      )
                     }
                     className="rounded-xl bg-stone-100 px-4 py-2 font-bold text-stone-700 active:scale-95"
                   >
@@ -405,15 +487,17 @@ export default function Caixa({
                   </button>
                   <button
                     disabled={salvando}
-                    onClick={() => {
-                      if (
-                        confirm(
-                          `Apagar a anotação "${lancamento.descricao}"? Ela vai para "Apagados" e dá para restaurar depois.`,
-                        )
-                      ) {
-                        executar(() => apagarLancamento(lancamento.id));
-                      }
-                    }}
+                    onClick={() =>
+                      mexer(() => {
+                        if (
+                          confirm(
+                            `Apagar a anotação "${lancamento.descricao}"? Ela vai para "Apagados" e dá para restaurar depois.`,
+                          )
+                        ) {
+                          executar(() => apagarLancamento(lancamento.id));
+                        }
+                      })
+                    }
                     className="rounded-xl bg-red-50 px-4 py-2 font-bold text-red-700 active:scale-95 disabled:opacity-50"
                   >
                     Apagar
@@ -504,7 +588,9 @@ export default function Caixa({
                   <button
                     disabled={salvando}
                     onClick={() =>
-                      executar(() => restaurarLancamento(lancamento.id))
+                      mexer(() =>
+                        executar(() => restaurarLancamento(lancamento.id)),
+                      )
                     }
                     className="mt-3 rounded-xl bg-rio-600 px-5 py-3 text-lg font-bold text-white active:scale-95 disabled:opacity-50"
                   >
@@ -539,7 +625,9 @@ export default function Caixa({
                   <button
                     disabled={salvando}
                     onClick={() =>
-                      executar(() => restaurarPendencia(pendencia.id))
+                      mexer(() =>
+                        executar(() => restaurarPendencia(pendencia.id)),
+                      )
                     }
                     className="mt-3 rounded-xl bg-rio-600 px-5 py-3 text-lg font-bold text-white active:scale-95 disabled:opacity-50"
                   >
@@ -577,6 +665,63 @@ export default function Caixa({
           )}
         </div>
       </details>
+
+      {/* Telinha do PIN: ver é liberado, mexer pede o PIN */}
+      {pedindoPin && (
+        <div className="fixed inset-0 z-20 flex items-end justify-center bg-black/50 sm:items-center">
+          <form
+            onSubmit={enviarPin}
+            className="w-full max-w-lg rounded-t-lg bg-papel p-5 sm:rounded-lg"
+          >
+            <h2 className="text-xl font-bold">
+              Digite o PIN para mexer no caixa
+            </h2>
+            <p className="mt-2 text-stone-500">
+              Ver o caixa é liberado para todo mundo. Para anotar,
+              corrigir ou apagar, digite o PIN.
+            </p>
+
+            {erroPin && (
+              <p className="mt-3 rounded-xl bg-red-100 p-3 text-center font-semibold text-red-800">
+                {erroPin}
+              </p>
+            )}
+
+            <input
+              value={pinDigitado}
+              onChange={(e) => setPinDigitado(e.target.value)}
+              type="password"
+              inputMode="numeric"
+              autoComplete="off"
+              autoFocus
+              aria-label="PIN"
+              placeholder="PIN"
+              className="campo mt-4 text-center text-3xl font-bold tracking-[0.3em]"
+            />
+
+            <div className="mt-6 grid grid-cols-2 gap-3">
+              <button
+                type="button"
+                onClick={() => {
+                  setPedindoPin(null);
+                  setPinDigitado("");
+                  setErroPin(null);
+                }}
+                className="rounded-lg bg-stone-200 px-4 py-4 text-lg font-bold text-stone-700 active:scale-95"
+              >
+                Cancelar
+              </button>
+              <button
+                type="submit"
+                disabled={conferindoPin || pinDigitado.trim() === ""}
+                className="rounded-lg bg-rio-600 px-4 py-4 text-lg font-bold text-white active:scale-95 disabled:opacity-50"
+              >
+                {conferindoPin ? "Conferindo..." : "Entrar"}
+              </button>
+            </div>
+          </form>
+        </div>
+      )}
 
       {/* Formulário (janela por cima da tela) */}
       {formulario && (
