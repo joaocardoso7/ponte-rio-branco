@@ -17,11 +17,14 @@ import {
   corrigirLancamento,
   corrigirPendencia,
   marcarComoPago,
+  restaurarLancamento,
+  restaurarPendencia,
 } from "@/app/actions";
 import { CATEGORIAS, rotuloCategoria } from "@/lib/categorias";
 import {
   centavosParaTexto,
   formatarData,
+  formatarDataHora,
   formatarReais,
   hojeIso,
 } from "@/lib/formatar";
@@ -45,6 +48,23 @@ export type PendenciaTela = {
   vencimento: string | null;
 };
 
+/** Lançamento apagado: fica guardado na área "Apagados". */
+export type LancamentoApagadoTela = LancamentoTela & { apagadoEm: string };
+
+/** Conta apagada sem pagar: também fica em "Apagados". */
+export type PendenciaApagadaTela = PendenciaTela & { apagadoEm: string };
+
+/** Uma linha do histórico: o que mudou, antes e depois. */
+export type HistoricoTela = {
+  id: number;
+  acao: "criou" | "editou" | "apagou" | "restaurou" | "pagou";
+  tabela: "lancamentos" | "pendencias";
+  itemId: number | null;
+  antes: Record<string, unknown> | null;
+  depois: Record<string, unknown> | null;
+  criadoEm: string;
+};
+
 type FormularioAberto =
   | { tipo: "lancamento"; movimento: "entrada" | "saida"; editando?: LancamentoTela }
   | { tipo: "pendencia"; editando?: PendenciaTela }
@@ -55,9 +75,15 @@ type Filtro = "tudo" | "entrada" | "saida";
 export default function Caixa({
   lancamentos,
   pendencias,
+  lancamentosApagados,
+  pendenciasApagadas,
+  historico,
 }: {
   lancamentos: LancamentoTela[];
   pendencias: PendenciaTela[];
+  lancamentosApagados: LancamentoApagadoTela[];
+  pendenciasApagadas: PendenciaApagadaTela[];
+  historico: HistoricoTela[];
 }) {
   const router = useRouter();
   const [formulario, setFormulario] = useState<FormularioAberto>(null);
@@ -271,7 +297,7 @@ export default function Caixa({
                     onClick={() => {
                       if (
                         confirm(
-                          `Apagar a conta "${pendencia.descricao}" sem pagar?`,
+                          `Apagar a conta "${pendencia.descricao}" sem pagar? Ela vai para "Apagados" e dá para restaurar depois.`,
                         )
                       ) {
                         executar(() => apagarPendencia(pendencia.id));
@@ -382,7 +408,7 @@ export default function Caixa({
                     onClick={() => {
                       if (
                         confirm(
-                          `Apagar a anotação "${lancamento.descricao}"?`,
+                          `Apagar a anotação "${lancamento.descricao}"? Ela vai para "Apagados" e dá para restaurar depois.`,
                         )
                       ) {
                         executar(() => apagarLancamento(lancamento.id));
@@ -432,6 +458,125 @@ export default function Caixa({
           </div>
         </section>
       )}
+
+      {/* Apagados (lixeira): nada some de verdade */}
+      <details className="mt-10 rounded-lg border border-stone-200 bg-white">
+        <summary className="cursor-pointer px-4 py-4 text-lg font-bold text-stone-700">
+          Apagados ({lancamentosApagados.length + pendenciasApagadas.length})
+        </summary>
+        <div className="border-t border-stone-100 px-4 py-4">
+          <p className="text-stone-500">
+            O que foi apagado fica guardado aqui e não conta no caixa.
+            Se apagou sem querer, aperte <strong>Restaurar</strong> que
+            volta tudo como estava.
+          </p>
+          {lancamentosApagados.length === 0 &&
+          pendenciasApagadas.length === 0 ? (
+            <p className="mt-3 text-stone-500">Nada apagado.</p>
+          ) : (
+            <ul className="mt-3 space-y-3">
+              {lancamentosApagados.map((lancamento) => (
+                <li
+                  key={`lancamento-${lancamento.id}`}
+                  className="rounded-lg bg-stone-50 p-4"
+                >
+                  <div className="flex items-start justify-between gap-3">
+                    <div>
+                      <p className="text-lg font-bold text-stone-600">
+                        {lancamento.descricao}
+                      </p>
+                      <p className="text-sm text-stone-500">
+                        {lancamento.tipo === "entrada"
+                          ? "Entrou dinheiro"
+                          : "Saiu dinheiro"}{" "}
+                        · {rotuloCategoria(lancamento.categoria)} ·{" "}
+                        {lancamento.pessoa} · {formatarData(lancamento.data)}
+                      </p>
+                      <p className="text-sm text-stone-500">
+                        Apagado em {formatarDataHora(lancamento.apagadoEm)}
+                      </p>
+                    </div>
+                    <p className="whitespace-nowrap text-lg font-bold text-stone-500">
+                      {lancamento.tipo === "entrada" ? "+" : "−"}{" "}
+                      {formatarReais(lancamento.valorCentavos)}
+                    </p>
+                  </div>
+                  <button
+                    disabled={salvando}
+                    onClick={() =>
+                      executar(() => restaurarLancamento(lancamento.id))
+                    }
+                    className="mt-3 rounded-xl bg-rio-600 px-5 py-3 text-lg font-bold text-white active:scale-95 disabled:opacity-50"
+                  >
+                    Restaurar
+                  </button>
+                </li>
+              ))}
+              {pendenciasApagadas.map((pendencia) => (
+                <li
+                  key={`pendencia-${pendencia.id}`}
+                  className="rounded-lg bg-stone-50 p-4"
+                >
+                  <div className="flex items-start justify-between gap-3">
+                    <div>
+                      <p className="text-lg font-bold text-stone-600">
+                        {pendencia.descricao}
+                      </p>
+                      <p className="text-sm text-stone-500">
+                        Conta a pagar · {rotuloCategoria(pendencia.categoria)}{" "}
+                        · {pendencia.paraQuem}
+                        {pendencia.vencimento &&
+                          ` · vence ${formatarData(pendencia.vencimento)}`}
+                      </p>
+                      <p className="text-sm text-stone-500">
+                        Apagado em {formatarDataHora(pendencia.apagadoEm)}
+                      </p>
+                    </div>
+                    <p className="whitespace-nowrap text-lg font-bold text-stone-500">
+                      {formatarReais(pendencia.valorCentavos)}
+                    </p>
+                  </div>
+                  <button
+                    disabled={salvando}
+                    onClick={() =>
+                      executar(() => restaurarPendencia(pendencia.id))
+                    }
+                    className="mt-3 rounded-xl bg-rio-600 px-5 py-3 text-lg font-bold text-white active:scale-95 disabled:opacity-50"
+                  >
+                    Restaurar
+                  </button>
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
+      </details>
+
+      {/* Histórico: tudo que foi anotado, corrigido, apagado... */}
+      <details className="mt-4 rounded-lg border border-stone-200 bg-white">
+        <summary className="cursor-pointer px-4 py-4 text-lg font-bold text-stone-700">
+          Histórico
+        </summary>
+        <div className="border-t border-stone-100 px-4 py-4">
+          {historico.length === 0 ? (
+            <p className="text-stone-500">Nada por aqui ainda.</p>
+          ) : (
+            <ul className="space-y-2">
+              {historico.map((linha) => (
+                <li
+                  key={linha.id}
+                  className="border-b border-stone-100 pb-2 text-stone-700 last:border-0"
+                >
+                  <span className="font-semibold text-stone-500">
+                    {formatarDataHora(linha.criadoEm)}
+                  </span>{" "}
+                  — {descreverHistorico(linha)}
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
+      </details>
 
       {/* Formulário (janela por cima da tela) */}
       {formulario && (
@@ -612,4 +757,64 @@ export default function Caixa({
 
 function somar(itens: { valorCentavos: number }[]): number {
   return itens.reduce((total, item) => total + item.valorCentavos, 0);
+}
+
+/** Lê um campo da "foto" guardada no histórico. */
+function campo(
+  foto: Record<string, unknown> | null,
+  nome: string,
+): string | number | null {
+  const valor = foto?.[nome];
+  return typeof valor === "string" || typeof valor === "number"
+    ? valor
+    : null;
+}
+
+/** Nome curto do item, do jeito que o pessoal fala. */
+function nomeDoItem(linha: HistoricoTela): string {
+  const foto = linha.depois ?? linha.antes;
+  const descricao = campo(foto, "descricao") ?? "sem descrição";
+  const valor = campo(foto, "valorCentavos");
+  const valorTexto =
+    typeof valor === "number" ? ` de ${formatarReais(valor)}` : "";
+  if (linha.tabela === "pendencias") {
+    return `conta a pagar${valorTexto} (${descricao})`;
+  }
+  const tipo = campo(foto, "tipo") === "entrada" ? "entrada" : "saída";
+  return `${tipo}${valorTexto} (${descricao})`;
+}
+
+/**
+ * Uma linha do histórico em linguagem simples, por exemplo:
+ * "Apagaram: saída de R$ 500,00 (diesel)".
+ */
+function descreverHistorico(linha: HistoricoTela): string {
+  const item = nomeDoItem(linha);
+  switch (linha.acao) {
+    case "criou":
+      return `Anotaram: ${item}`;
+    case "apagou":
+      return `Apagaram: ${item}`;
+    case "restaurou":
+      return `Restauraram: ${item}`;
+    case "pagou":
+      return `Marcaram como pago: ${item}`;
+    case "editou": {
+      const valorAntes = campo(linha.antes, "valorCentavos");
+      const valorDepois = campo(linha.depois, "valorCentavos");
+      if (
+        typeof valorAntes === "number" &&
+        typeof valorDepois === "number" &&
+        valorAntes !== valorDepois
+      ) {
+        return `Corrigiram: ${item} — antes era ${formatarReais(valorAntes)}`;
+      }
+      const descricaoAntes = campo(linha.antes, "descricao");
+      const descricaoDepois = campo(linha.depois, "descricao");
+      if (descricaoAntes && descricaoDepois && descricaoAntes !== descricaoDepois) {
+        return `Corrigiram: ${item} — antes estava "${descricaoAntes}"`;
+      }
+      return `Corrigiram: ${item}`;
+    }
+  }
 }
